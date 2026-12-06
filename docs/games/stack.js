@@ -16,7 +16,7 @@ class StackGame extends MiniScene{
  range(st){return Math.max(10,st.seat.w/2-st.mw/2+st.mw*.3)}
  spawn(st){const s=st.seat;if(!s.alive||!st.tops.length)return;const top=st.tops[st.tops.length-1];st.level++;st.mw=top.w;st.dir=st.level%2===0?1:-1;st.mx=-st.dir*this.range(st);
   const b=this.makeBlock(s,st.mw,st.level,st.mx);st.tower.add(b);st.moving=b;
-  if(s.isCPU){st.cpuError=(Math.random()*2-1)*((1-s.skill)*28+3);st.cpuDelay=.35}
+  if(s.isCPU){st.cpuError=(Math.random()*2-1)*((1-s.skill)*15+2);st.cpuDelay=.35}
   const topY=this.baseY(s)+st.level*this.blockH(s),want=Math.max(0,topY-s.h*.12);st.tower.removeAction('cam');st.tower.run(easeOut(A.moveToY(-want,.25)),'cam')}
  gameUpdate(dt){for(const st of this.states){const s=st.seat;if(!s.alive||!st.moving)continue;const r=this.range(st);st.mx+=st.dir*this.blockSpeed(st)*dt;
    if(st.mx>r){st.mx=r;st.dir=-1}if(st.mx<-r){st.mx=-r;st.dir=1}st.moving.x=st.mx;

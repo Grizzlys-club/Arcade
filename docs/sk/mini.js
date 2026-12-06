@@ -176,7 +176,7 @@ const Arcade={SKC(){return SKC},setSH(v){SH=v;if(this.cv){const d=this.dpr||2;th
   cv.addEventListener('pointermove',e=>{if(!this.scene)return;e.preventDefault();this.scene.touchMove(e.pointerId,pt(e))});
   const up=e=>{if(!this.scene)return;this.scene.touchUp(e.pointerId,pt(e))};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('contextmenu',e=>e.preventDefault())},
- play(id,opts,onFinish,onPause){this.stop();const Cls=this.reg[id];const sc=new Cls();sc.configure(opts.seats,opts.difficulty);sc.onFinish=r=>{this.stop();onFinish(r)};sc.onPause=onPause;this.scene=sc;sc.build();this.running=true;this.last=performance.now();this.loop()},
+ play(id,opts,onFinish,onPause){this.stop();const Cls=this.reg[id];const sc=new Cls();sc.configure(opts.seats,opts.difficulty);sc.onFinish=r=>{this.stop();onFinish(r)};sc.onPause=onPause;this.scene=sc;sc.teams=!!opts.teams&&sc.n===4;sc.build();if(sc.teams)sc.seats.forEach(st=>{const c=st.index<2?'#ffd98a':'#7fffd0',t=SK.label('TEAM '+(st.index<2?1:2),10,c);t.x=0;t.y=st.h/2-10;t.z=520;st.node.add(t)});this.running=true;this.last=performance.now();this.loop()},
  loop(){if(!this.running)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();let dt=(now-this.last)/1000;this.last=now;if(dt<=0||dt>.05)dt=1/60;const sc=this.scene;if(!sc)return;sc.tick(dt);
   const c=this.c,d=this.dpr;c.setTransform(1,0,0,1,0,0);c.fillStyle=Theme.dark;c.fillRect(0,0,this.cv.width,this.cv.height);c.setTransform(this.cv.width/SW,0,0,-this.cv.height/SH,0,this.cv.height);c.globalAlpha=1;sc.draw(c)},
  pause(){if(this.scene)this.scene.userPaused=true},resume(){if(this.scene){this.scene.userPaused=false;this.last=performance.now()}},

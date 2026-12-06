@@ -12,7 +12,7 @@ class JumpGame extends MiniScene{
   if(Math.floor(st.phase)>Math.floor(prev)){st.cross=false}
   const f=st.phase%1,ang=f*Math.PI*2,h=Math.cos(ang)*(st.p.h*.38);st.rope.y=st.gy+54+h;st.glow.x=0;st.glow.y=st.rope.y;st.rope.rot=Math.sin(ang)*.05;
   const near=Math.abs(st.rope.y-(st.gy+20));if(!st.cross&&st.rope.y<st.gy+30&&Math.cos(ang)<0){st.cross=true;if(jh>22){st.streak++;this.addScore(s,1+(st.streak>=5?1:0));s.floatText('+'+(1+(st.streak>=5?1:0)),{x:0,y:st.gy+90},s.color,20);Sfx.play('pop');NK.ring(s,{x:0,y:st.gy},s.color,14)}else{st.lives--;st.streak=0;Sfx.play('wrong');s.flash('#f00',.3);s.shake(6);s.floatText('AUA!',{x:0,y:st.gy+90},'#f44',22);if(st.hearts[st.lives])st.hearts[st.lives].alpha=.2;st.bear.run(A.sequence([A.rotateBy(.4,.08),A.rotateTo(0,.15)]));if(st.lives<=0){s.knockOut('RAUS');if(this.seats.every(o=>this.st[o.index].lives<=0))this.finishGame()}}}
-  if(s.isCPU&&st.lives>0){const hh=st.p.h*.38,ac=Math.acos(Math.max(-1,Math.min(1,-24/hh))),lead=(.16+(1-s.skill)*.1*(Math.random()<.5?1:-1))/st.T*Math.PI*2;if(f<.02)st.cj=false;if(!st.cj&&ang>ac-lead&&ang<ac){st.cj=true;if(Math.random()<.5+s.skill*.48)st.jumpT=this.elapsed}}}}
+  if(s.isCPU&&st.lives>0){const hh=st.p.h*.38,ac=Math.acos(Math.max(-1,Math.min(1,-24/hh))),lead=(.16+(1-s.skill)*.1*(Math.random()<.5?1:-1))/st.T*Math.PI*2;if(f<.02)st.cj=false;if(!st.cj&&ang>ac-lead&&ang<ac){st.cj=true;if(Math.random()<.82+s.skill*.16)st.jumpT=this.elapsed}}}}
  began(s){const st=this.st[s.index];if(st.lives<=0)return;if(this.elapsed-st.jumpT>.55){st.jumpT=this.elapsed;Sfx.play('jump');if(!s.isCPU)Haptic.tap('light')}}
 }
 Arcade.register('jump',JumpGame);})();
