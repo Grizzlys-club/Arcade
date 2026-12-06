@@ -4,7 +4,7 @@ const GRAV=-1150,JUMP=560,BH=30;
 class HopperGame extends MiniScene{
  platW(s){return Math.min(64,s.w*.3)}
  setupGame(){this.duration=60;this.states=[];
-  for(const s of this.seats){const bear=this.makeBear(s,BH,true),st={seat:s,rand:this.newRand(),cam:new Node(),bear,plats:[],x:0,y:0,vx:0,vy:0,camY:0,lastY:0,targetX:null,landY:0,cpuTimer:0,height:0};s.field.add(st.cam);st.cam.z=5;
+  for(const s of this.seats){const bear=this.makeBear(s,BH,true),st={seat:s,rand:this.newRand(),cam:new Node(),bear,plats:[],x:0,y:0,vx:0,vy:0,camY:0,lastY:0,targetX:null,landY:0,cpuTimer:0,height:0,lives:3,lifeNodes:[]};for(let i=0;i<3;i++){const l=new Sprite(Gfx.circle(8,s.color,'#fff'),13,13);l.x=-s.w/2+20+i*17;l.y=s.h/2-36;l.z=400;s.node.add(l);st.lifeNodes.push(l)}s.field.add(st.cam);st.cam.z=5;
    const y0=-s.h/2+34;this.addPlat(st,0,y0,'normal',s.w*.6);st.lastY=y0;st.landY=y0;st.x=0;st.y=y0;bear.x=0;bear.y=y0+6;bear.z=20;st.cam.add(bear);this.generate(st);
    const hint=label(s.isCPU?'CPU':'FINGER ← → ZIEHEN',s.w>300?18:12,white(1,.85));hint.z=40;s.field.add(hint);hint.run(A.sequence([A.wait(4.6),A.fadeOut(.4),A.remove()]));this.states.push(st)}}
  gameStarted(){for(const st of this.states)st.vy=JUMP}
@@ -34,7 +34,9 @@ class HopperGame extends MiniScene{
    st.plats=st.plats.filter(p=>{if(p.y<st.camY-s.h/2-60){p.node.removeFromParent();return false}return true});
    if(st.y<st.camY-s.h/2-30)this.fall(st)}
   this.checkEnd()}
- fall(st){const s=st.seat;s.knockOut('ABGESTÜRZT');Sfx.play('lose');if(!s.isCPU)Haptic.bad();s.flash('#f00',.3)}
+ fall(st){const s=st.seat;st.lives--;const ln=st.lifeNodes[st.lives];if(ln)ln.alpha=.2;
+  if(st.lives>0){const y=st.camY-s.h/2+60;this.addPlat(st,0,y,'normal',s.w*.5);st.x=0;st.y=y;st.vy=JUMP*1.15;st.vx=0;st.targetX=null;st.bear.run(A.repeat(A.sequence([A.fadeTo(.3,.1),A.fadeTo(1,.1)]),6));s.flash('#f00',.2);Sfx.play('miss');if(!s.isCPU)Haptic.bad();s.floatText('NOCH '+st.lives,{x:0,y:0},white(1,.9),20);return}
+  s.knockOut('ABGESTÜRZT');Sfx.play('lose');if(!s.isCPU)Haptic.bad();s.flash('#f00',.3)}
  cpuThink(st,dt){st.cpuTimer-=dt;if(st.cpuTimer>0)return;const s=st.seat;st.cpuTimer=.08+(1-s.skill)*.25;const apex=st.y+(st.vy>0?st.vy*st.vy/(2*-GRAV):0),allowTrap=Math.random()<(1-s.skill)*.3;let best=null;
   for(const p of st.plats){if(p.broken||(p.kind==='breaking'&&!allowTrap))continue;if(p.y<=apex-6&&p.y>st.landY+4){if(!best||p.y>best.y)best=p}}
   if(!best)for(const p of st.plats){if(p.broken||p.kind==='breaking'||!(p.y<st.y))continue;if(!best||p.y>best.y)best=p}

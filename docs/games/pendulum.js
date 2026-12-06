@@ -1,6 +1,6 @@
 (()=>{
 const {Node,Sprite,A,Gfx,Theme,rgba,white,label}=SK;
-const THROWS=6,AMP=1.15,OMEGA=2.8;
+const THROWS=10,AMP=1.15,OMEGA=2.8;
 const gauss=()=>{const u1=Math.max(1e-9,Math.random()),u2=Math.random();return Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2)};
 class PendulumGame extends MiniScene{
  ballPos(phi){const th=AMP*Math.sin(phi);return{x:this.pivot.x+this.len*Math.sin(th),y:this.pivot.y-this.len*Math.cos(th)}}

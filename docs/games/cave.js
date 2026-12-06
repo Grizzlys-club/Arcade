@@ -7,7 +7,7 @@ class CaveGame extends MiniScene{
  gapAt(s,d){const base=Math.min(130,s.h*.36);return Math.max(base*.62,base-d*.012)+12*Math.sin(d*.01+this.p3)}
  centre(s,d){const g=this.gapAt(s,d),amp=Math.max(0,(this.yHi(s)-this.yLo(s)-g)/2-4),mid=(this.yHi(s)+this.yLo(s))/2,m=Math.min(1,.35+d/2500);return mid+amp*m*(.6*Math.sin(d*.011+this.p1)+.4*Math.sin(d*.029+this.p2))}
  setupGame(){this.duration=45;const rr=this.newRand();this.p1=rr.range(0,6);this.p2=rr.range(0,6);this.p3=rr.range(0,6);this.states=[];
-  for(const s of this.seats){const bear=this.makeBear(s,26,true),st={seat:s,bear,puck:new Node(),tops:[],bots:[],capT:[],capB:[],y:0,vy:0,dist:0,holding:false,noise:0,noiseT:0,trailT:0};
+  for(const s of this.seats){const bear=this.makeBear(s,26,true),st={seat:s,bear,puck:new Node(),tops:[],bots:[],capT:[],capB:[],y:0,vy:0,dist:0,holding:false,noise:0,noiseT:0,trailT:0,lives:3,inv:0,lifeNodes:[]};for(let i=0;i<3;i++){const l=new Sprite(Gfx.circle(8,s.color,'#fff'),13,13);l.x=-s.w/2+20+i*17;l.y=s.h/2-36;l.z=400;s.node.add(l);st.lifeNodes.push(l)}
    const count=Math.floor(s.w/COLW)+3,top=s.h/2,bottom=-s.h/2;
    for(let i=0;i<count;i++){const x=-s.w/2+i*COLW;
     const t=new Sprite(null,COLW+.5,10,DARK);t.ay=0;t.x=x;t.y=top-10;t.z=3;
@@ -21,16 +21,18 @@ class CaveGame extends MiniScene{
    st.y=this.centre(s,this.px(s));this.states.push(st);this.layoutCols(st)}}
  layoutCols(st){const s=st.seat;for(let i=0;i<st.tops.length;i++){const x=st.tops[i].x,d=st.dist+x+s.w/2,c=this.centre(s,d),g=this.gapAt(s,d),topEdge=c+g/2,botEdge=c-g/2;
   st.tops[i].h=Math.max(1,s.h/2-topEdge);st.tops[i].y=topEdge;st.bots[i].h=Math.max(1,botEdge+s.h/2);st.bots[i].y=botEdge;st.capT[i].y=topEdge-1;st.capB[i].y=botEdge+1}}
- crash(st){const s=st.seat;if(!s.alive)return;s.knockOut('CRASH');s.shake(7);s.burst({x:this.px(s),y:st.y},s.color,16,140);s.flash('#f00',.3);if(!s.isCPU){Sfx.play('hit');Haptic.bad()}st.puck.run(A.fadeOut(.2))}
+ crash(st){const s=st.seat;if(!s.alive||st.inv>0)return;st.lives--;const ln=st.lifeNodes[st.lives];if(ln)ln.alpha=.2;
+  if(st.lives>0){st.inv=1.6;s.shake(6);s.flash('#f00',.25);s.burst({x:this.px(s),y:st.y},s.color,12,120);Sfx.play('hit');if(!s.isCPU)Haptic.bad();s.floatText('NOCH '+st.lives,{x:0,y:0},white(1,.9),20);st.y=this.centre(s,st.dist+this.px(s)+s.w/2);st.vy=0;st.puck.removeAction('blink');st.puck.run(A.sequence([A.repeat(A.sequence([A.fadeTo(.25,.1),A.fadeTo(1,.1)]),8)]),'blink');return}
+  s.knockOut('CRASH');s.shake(7);s.burst({x:this.px(s),y:st.y},s.color,16,140);s.flash('#f00',.3);if(!s.isCPU){Sfx.play('hit');Haptic.bad()}st.puck.run(A.fadeOut(.2))}
  gameUpdate(dt){for(const st of this.states){const s=st.seat;if(!s.alive)continue;const speed=(105+this.elapsed*2.2)*(.75+.25*s.w/390);st.dist+=speed*dt;
    if(s.isCPU)this.cpuThink(st,dt,speed);
    st.vy+=(st.holding?ACCEL:-ACCEL)*dt;st.vy=Math.max(-300,Math.min(300,st.vy));st.y+=st.vy*dt;st.puck.y=st.y;st.puck.rot=Math.max(-.5,Math.min(.5,st.vy/500))*-.6;this.layoutCols(st);
    st.trailT-=dt;if(st.trailT<=0){st.trailT=.04;const d=new Sprite(Gfx.dot(),6,6);d.color=st.holding?Theme.orange:s.color;d.cbf=1;d.blend='add';d.x=this.px(s)-6;d.y=st.y;d.z=10;s.field.add(d);d.run(A.sequence([A.group([A.moveBy(-30,0,.35),A.fadeOut(.35)]),A.remove()]))}
    let dead=false;for(const dx of[-R+2,0,R-2]){const d=st.dist+this.px(s)+s.w/2+dx,c=this.centre(s,d),g=this.gapAt(s,d);if(st.y+R-2>c+g/2||st.y-R+2<c-g/2)dead=true}
-   if(dead){this.crash(st);continue}
+   if(st.inv>0)st.inv-=dt;if(dead&&st.inv<=0){this.crash(st);if(!s.alive)continue}
    const sc=Math.floor(st.dist/10);if(sc!==s.score){s.score=sc;if(s.scoreLabel)s.scoreLabel.text=''+sc}}
   this.checkEnd()}
- cpuThink(st,dt,speed){const s=st.seat;st.noiseT-=dt;if(st.noiseT<=0){st.noiseT=.5;st.noise=(Math.random()*2-1)*(1-s.skill)*this.gapAt(s,st.dist)*.3}
+ cpuThink(st,dt,speed){const s=st.seat;st.noiseT-=dt;if(st.noiseT<=0){st.noiseT=.5;st.noise=(Math.random()*2-1)*(1-s.skill)*this.gapAt(s,st.dist)*.18}
   const lookX=20+s.skill*20,d=st.dist+this.px(s)+s.w/2+lookX,target=this.centre(s,d)+st.noise,predicted=st.y+st.vy*.11,hold=predicted<target;
   if(Math.random()<(1-s.skill)*.01)st.holding=!st.holding;else st.holding=hold}
  checkEnd(){if(this.phase!=='playing')return;const alive=this.aliveSeats;if(!alive.length){this.finishGame();return}

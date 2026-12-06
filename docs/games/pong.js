@@ -84,6 +84,7 @@ class PongGame extends MiniScene{
    const en=this.edgeNodes[p.edge];en.color='#fff';en.cbf=1;en.alpha=.7;en.glow.color='#fff';en.glow.alpha=.3;Sfx.play('lose');
    if(this.aliveSeats.length<=1){for(const ob of this.balls){ob.active=false;ob.node.hidden=true}this.finishGame(this.finalScores())}}}
  sparks(p,color,count,speed){for(let i=0;i<count;i++){const d=new Sprite(Gfx.dot(),6,6);d.color=color;d.cbf=1;d.blend='add';d.x=p.x;d.y=p.y;d.z=40;this.world.add(d);const a=Math.random()*6.28,r=rr(.3,1)*speed;d.run(A.sequence([A.group([A.moveBy(Math.cos(a)*r,Math.sin(a)*r,.45),A.fadeOut(.45),A.scaleTo(.2,.45)]),A.remove()]))}}
+ displayScores(){return this.seats.map(s=>{const p=this.paddles[s.index];return Math.min(99,p.saves)+' Paraden · '+(p.outOrder>=0?'raus':Math.max(0,p.lives)+' Leben')})}
  finalScores(){return this.seats.map(s=>{const p=this.paddles[s.index],sv=Math.min(99,p.saves);if(p.outOrder>=0)return p.outOrder*100+sv;return 10000+Math.max(0,p.lives)*1000+sv})}
  timeUp(){this.finishGame(this.finalScores())}
  fold(x,a,b){const w=Math.max(1,b-a);let t=(x-a)%(2*w);if(t<0)t+=2*w;if(t>w)t=2*w-t;return a+t}

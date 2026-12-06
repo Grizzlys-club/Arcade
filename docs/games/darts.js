@@ -27,7 +27,7 @@ class DartsGame extends MiniScene{
  crossPos(b){const a=b.R*.8;return{x:b.center.x+a*Math.sin(b.phx),y:b.center.y+a*Math.sin(b.phy)}}
  updateCross(s,b){const p=this.crossPos(b);b.cross.x=p.x;b.cross.y=p.y;b.crossGlow.x=p.x;b.crossGlow.y=p.y;b.crossGlow.color=s.color;b.crossGlow.cbf=1}
  points(b,d){const f=d/b.R;if(f<.12)return 50;if(f<.3)return 25;if(f<.62)return 10;if(f<=1)return 5;return 0}
- throwDart(s){const b=this.boards[s.index];if(b.done||b.thrown>=N)return;const p=this.crossPos(b),d=Math.hypot(p.x-b.center.x,p.y-b.center.y),pts=this.points(b,d);b.thrown++;b.lastThrow=this.elapsed;b.cpuFireAt=null;b.cpuReady=this.elapsed+.55+(1-s.skill)*.8+Math.random()*.35;
+ throwDart(s){const b=this.boards[s.index];if(b.done||b.thrown>=N)return;const p=this.crossPos(b),d=Math.hypot(p.x-b.center.x,p.y-b.center.y),pts=this.points(b,d);b.thrown++;b.lastThrow=this.elapsed;b.cpuFireAt=null;b.cpuThr=0;b.cpuReady=this.elapsed+.55+(1-s.skill)*.8+Math.random()*.35;
   if(b.hint){b.hint.removeFromParent();b.hint=null}
   if(b.thrown-1<b.pips.length){b.pips[b.thrown-1].run(A.group([A.fadeOut(.15),A.scaleTo(.2,.15)]))}
   const dart=new Sprite(dartTex(s.color,s.index),17,36);dart.ay=0;dart.x=p.x;dart.y=p.y;dart.rot=rr(-.3,.1);dart.z=20+b.thrown;dart.setScale(2.2);dart.alpha=.2;s.field.add(dart);
@@ -45,7 +45,7 @@ class DartsGame extends MiniScene{
  nextTurn(i){for(let k=1;k<=Math.max(1,this.seats.length);k++){const j=(i+k)%this.seats.length;if(!this.boards[j].done)return j}return null}
  gameUpdate(dt){const s=this.seats[this.activeSeatIndex],b=this.boards[s.index];/* Schuss für Schuss abwechseln */{const a=this.activeSeatIndex,q=this.boards[a];if(q&&this.seats.length>1){if(this._ta!==a){this._ta=a;this._ts=q.thrown;this._tw=0}else if(q.thrown>this._ts&&!q.done){this._tw+=dt;if(this._tw>.8){this._ta=-1;{const j=this.nextTurn(a);if(j!=null&&j!==a)this.startTurn(j)};if(this.activeSeatIndex!==a)return}}}}
   if(!b.done){const m=this.speedMult(b);b.phx+=1.75*b.fx*m*dt;b.phy+=1.75*b.fy*m*dt;this.updateCross(s,b);
-   if(s.isCPU){if(b.cpuFireAt===null&&this.elapsed>=b.cpuReady){const p=this.crossPos(b),d=Math.hypot(p.x-b.center.x,p.y-b.center.y),waited=this.elapsed-b.cpuReady,thr=b.R*(.1+(1-s.skill)*.45)+waited*b.R*.35;if(d<thr)b.cpuFireAt=this.elapsed+.03+(1-s.skill)*.16+Math.random()*.05}
+   if(s.isCPU){if(b.cpuFireAt===null&&this.elapsed>=b.cpuReady){const p=this.crossPos(b),d=Math.hypot(p.x-b.center.x,p.y-b.center.y),waited=this.elapsed-b.cpuReady,thr=(b.cpuThr||(b.cpuThr=b.R*(.06+(1-s.skill)*.5)*(.5+Math.random()*1.1)))+waited*b.R*.35;if(d<thr)b.cpuFireAt=this.elapsed+.03+(1-s.skill)*.16+Math.random()*.05}
     if(b.cpuFireAt!==null&&this.elapsed>=b.cpuFireAt)this.throwDart(s)}
    else if(this.elapsed-b.lastThrow>9)this.throwDart(s)}
   else if(this.elapsed-b.doneAt>1.1){const nx=this.nextTurn(s.index);if(nx!==null)this.startTurn(nx)}

@@ -32,8 +32,8 @@ class PenaltyGame extends MiniScene{
  placeBall(o){o.ball.x=o.pos.x;o.ball.y=o.pos.y;o.ballGlow.x=o.pos.x;o.ballGlow.y=o.pos.y;o.shadow.x=o.pos.x;o.shadow.y=o.pos.y-o.ballR*.9}
  get shooter(){return this.seats[this.activeSeatIndex]}
  seatFor(p){const sh=this.shooter;if(!sh)return null;const kp=this.st[sh.index].keeper;return sh.local(p).y>0&&kp!==sh?kp:sh}
- shoot(s,o,vel,curve){if(o.flying||o.resetTimer>0||this.phase!=='playing'||this.over)return;o.flying=true;o.resolved=false;o.vel=vel;o.curve=curve;o.shots++;o.idle=0;
-  const d=this.difficulty;o.reaction=.05+Math.random()*.13+(d===0?.12:d===1?.05:0);o.goalieError=(Math.random()*2-1)*o.goalW*(d===0?.28:d===1?.18:.1);Sfx.play('kick');if(!s.isCPU)Haptic.tap('medium');
+ shoot(s,o,vel,curve){if(o.flying||o.resetTimer>0||this.phase!=='playing'||this.over)return;o.flying=true;o.resolved=false;o.kDive=null;o.vel=vel;o.curve=curve;o.shots++;o.idle=0;
+  const d=this.difficulty;o.reaction=.1+Math.random()*.16+(d===0?.14:d===1?.07:d===2?.02:0);o.goalieError=(Math.random()*2-1)*o.goalW*(d===0?.28:d===1?.18:.1);Sfx.play('kick');if(!s.isCPU)Haptic.tap('medium');
   if(o.hint){o.hint.run(A.sequence([A.fadeOut(.2),A.remove()]));o.hint=null}}
  began(seat,at){const sh=this.shooter,o=this.st[sh.index];if(seat!==sh){o.kTarget=sh.local(seat.toScene(at)).x;return}o.touchStart=at;o.touchTime=this.elapsed}
  moved(seat,at){const sh=this.shooter,o=this.st[sh.index];if(seat!==sh){o.kTarget=sh.local(seat.toScene(at)).x;return}if(!o.touchStart)return;if(Math.hypot(at.x-o.touchStart.x,at.y-o.touchStart.y)>110)this.release(seat,at)}
@@ -51,7 +51,7 @@ class PenaltyGame extends MiniScene{
  updateGoalie(s,o,dt){const kp=o.keeper,limit=o.goalW/2-o.goalieHalf*.55;
   if(!kp.isCPU){if(o.kTarget!=null){const t=Math.max(-limit,Math.min(limit,o.kTarget)),mx=o.goalW*2.4*dt,d=t-o.goalieX;o.goalieX+=Math.max(-mx,Math.min(mx,d));if(Math.abs(d)>2)o.goalieDir=d>0?1:-1}}
   else{const dk=this.difficulty===0?.75:this.difficulty===1?1:1.25;
-   if(o.flying&&!o.resolved){o.reaction-=dt;if(o.reaction<=0){const tLeft=Math.max(.01,(o.goalY-o.pos.y)/Math.max(1,o.vel.dy)),px=o.pos.x+o.vel.dx*tLeft+o.goalieError,target=Math.max(-limit,Math.min(limit,px)),mxs=o.goalW*1.5*dk,d=target-o.goalieX;o.goalieX+=Math.max(-mxs*dt,Math.min(mxs*dt,d))}}
+   if(o.flying&&!o.resolved){o.reaction-=dt;if(o.reaction<=0){const tLeft=Math.max(.01,(o.goalY-o.pos.y)/Math.max(1,o.vel.dy)),px=o.pos.x+o.vel.dx*tLeft+o.goalieError;if(o.kDive==null){const right=Math.random()<[.3,.4,.5,.6,.72][Math.max(0,Math.min(4,this.difficulty))];o.kDive=right?px:(px>o.goalieX?-1:1)*o.goalW*(.2+Math.random()*.25)}const target=Math.max(-limit,Math.min(limit,o.kDive)),mxs=o.goalW*1.5*dk,d=target-o.goalieX;o.goalieX+=Math.max(-mxs*dt,Math.min(mxs*dt,d))}}
    else{const patrol=o.goalW*.45*dk;o.goalieX+=o.goalieDir*patrol*dt;if(o.goalieX>limit){o.goalieX=limit;o.goalieDir=-1}if(o.goalieX<-limit){o.goalieX=-limit;o.goalieDir=1}}}
   o.goalie.x=o.goalieX;o.goalie.setFacing(o.goalieDir>0)}
  resolve(s,o){o.resolved=true;const kp=o.keeper,inGoal=Math.abs(o.pos.x)<o.goalW/2-o.ballR*.5&&o.pos.y>=o.goalY-2,saved=Math.abs(o.pos.x-o.goalieX)<o.goalieHalf+o.ballR*.6,center={x:o.pos.x,y:o.goalY+10};
@@ -67,7 +67,7 @@ class PenaltyGame extends MiniScene{
    if(lead>1&&this.extra<3){this.extra++;this.bannerAll('VERLÄNGERUNG!','#ff8a00',36,1);Sfx.play('whistle');this.seats.forEach(x=>this.updMarks(x,this.st[x.index]))}
    else{this.over=true;this.finishGame();return}}
   for(let k=1;k<=n;k++){const j=(this.activeSeatIndex+k)%n;if(this.st[j].shots<this.per+this.extra){const q=this.st[j];q.idle=0;q.kTarget=null;q.cpuTimer=1+Math.random()*.6;this.setActiveSeat(j);return}}}
- cpuShoot(s,o,weak){const side=o.goalieX>0?-1:1,acc=weak!=null?weak:s.skill;let tx=side*(o.goalW/2-o.ballR*1.5)*(.5+.45*acc);tx+=(Math.random()*2-1)*o.goalW*.42*(1.1-acc);
+ cpuShoot(s,o,weak){const side=o.goalieX>0?-1:1,acc=weak!=null?weak:s.skill;let tx=side*(o.goalW/2-o.ballR*1.6)*(.45+.45*acc);tx+=(Math.random()*2-1)*o.goalW*.2*(1.15-acc);if(Math.random()<.18-.12*acc)tx=side*o.goalW*(.55+Math.random()*.15);
   const dx=tx-o.pos.x,dy=o.goalY+4-o.pos.y,len=Math.hypot(dx,dy),speed=s.h*(1.6+1*acc);this.shoot(s,o,{dx:dx/len*speed,dy:dy/len*speed},0)}
 }
 Arcade.register('penalty',PenaltyGame);

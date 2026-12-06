@@ -5,7 +5,7 @@ const PR=25,MAXPULL=42,COOL=1.5;
 class BilliardGame extends MiniScene{
  static get layout(){return 'arena'}
  static get stripThickness(){return 90}
- setupGame(){const n=this.n;this.duration=60;const a=this.arena,T=this.table={x:a.x+6,y:a.y+6,w:a.w-12,h:a.h-12};T.r=T.x+T.w;T.t=T.y+T.h;T.cx=T.x+T.w/2;T.cy=T.y+T.h/2;
+ setupGame(){const n=this.n;this.duration=85;this.turn=0;this.waiting=false;this.shotBy=-1;this.pottedOwn=false;this.idle=0;const a=this.arena,T=this.table={x:a.x+6,y:a.y+6,w:a.w-12,h:a.h-12};T.r=T.x+T.w;T.t=T.y+T.h;T.cx=T.x+T.w/2;T.cy=T.y+T.h/2;
   this.puckR=n>=3?11:12;this.cueR=this.puckR+2.5;this.bodies=[];this.states=[];this.soundT=0;this.bounceT=0;this.ending=false;
   const fw=Math.floor(T.w),fh=Math.floor(T.h);
   const felt=new Sprite(Gfx.texture('billiard_felt_'+fw+'x'+fh,fw,fh,1.5,c=>{Gfx.gradientColors(c,rgba(.04,.17,.2),rgba(.02,.09,.14),fw,fh);c.strokeStyle='rgba(51,255,204,.07)';c.lineWidth=1;c.beginPath();for(let x=0;x<fw;x+=26){c.moveTo(x,0);c.lineTo(x,fh)}for(let y=0;y<fh;y+=26){c.moveTo(0,y);c.lineTo(fw,y)}c.stroke();
@@ -21,7 +21,7 @@ class BilliardGame extends MiniScene{
   const sp=this.puckR*2+1.5,pts=[];for(let row=-6;row<=6;row++)for(let col=-6;col<=6;col++)pts.push({x:col*sp+(row%2!==0?sp/2:0),y:row*sp*.866});pts.sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
   for(let i=0;i<total;i++){const seat=this.seats[cols[i]],b=this.mk(this.puckR,1,seat.index,-1);b.pos={x:T.cx+pts[i].x,y:T.cy+pts[i].y};this.puckNode(b,seat.color,white(1,.9),.5);b.node.x=b.pos.x;b.node.y=b.pos.y;b.node.z=22;this.world.add(b.node);this.bodies.push(b)}
   this.coloured=total;
-  for(const s of this.seats){const st={rest:null,cool:0,respawn:0,touch:null,drag:{x:0,y:0},cpuThink:1,dots:[],wasReady:false};
+  for(const s of this.seats){const hl=new Sprite(Gfx.pill(s.w-6,s.h-6,'rgba(0,0,0,0)',s.color,16,false),s.w-6,s.h-6);hl.z=-39;hl.alpha=0;s.node.add(hl);const st={hl,i:s.index,rest:null,cool:0,respawn:0,touch:null,drag:{x:0,y:0},cpuThink:1,dots:[],wasReady:false};
    st.rest=s.toScene({x:s.w>300?0:24,y:s.h/2-32});const cue=this.mk(this.cueR,1.25,-1,s.index);cue.inPlay=false;cue.entered=false;cue.pos={x:st.rest.x,y:st.rest.y};
    this.puckNode(cue,white(.95),s.color,.7,s.color);cue.node.x=st.rest.x;cue.node.y=st.rest.y;cue.node.z=30;this.world.add(cue.node);st.cue=cue;this.bodies.push(cue);
    const g=new Sprite(Gfx.glow(),this.cueR*5,this.cueR*5);g.color=s.color;g.cbf=1;g.blend='add';g.alpha=0;g.x=st.rest.x;g.y=st.rest.y;g.z=28;this.world.add(g);st.readyGlow=g;
@@ -33,7 +33,11 @@ class BilliardGame extends MiniScene{
  mk(r,mass,owner,cueSeat){return{node:new Node(),pos:{x:0,y:0},vel:{x:0,y:0},r,mass,owner,cueSeat,lastHit:-1,alive:true,inPlay:true,entered:true,stopT:0,trailT:0,get isCue(){return this.cueSeat>=0},get active(){return this.alive&&(!this.isCue||this.inPlay)}}}
  puckNode(b,color,ring,ga,gc){const g=new Sprite(Gfx.glow(),b.r*4.2,b.r*4.2);g.color=gc||color;g.cbf=1;g.blend='add';g.alpha=ga;g.z=-1;b.node.add(g);
   b.node.add(new Sprite(Gfx.circle(b.r,color,ring),b.r*2,b.r*2));const hi=new Sprite(Gfx.circle(b.r*.45,white(1,.35),null),b.r*.9,b.r*.9);hi.x=-b.r*.25;hi.y=b.r*.25;hi.z=1;b.node.add(hi)}
- ready(st){return!st.cue.inPlay&&st.cool<=0&&st.respawn<=0}
+ ready(st){return!st.cue.inPlay&&st.cool<=0&&st.respawn<=0&&st.i===this.turn&&!this.waiting}
+ anyMoving(){return this.bodies.some(b=>b.active&&(b.vel.x!==0||b.vel.y!==0))}
+ showTurn(again){this.states.forEach(st=>{st.hl.removeAllActions();if(st.i===this.turn){st.hl.alpha=1;st.hl.run(A.forever(A.sequence([A.fadeTo(.35,.5),A.fadeTo(1,.5)])))}else st.hl.alpha=0});const s=this.seats[this.turn];if(this.n>1)this.bannerAll(again?s.name.toUpperCase()+' NOCHMAL!':s.name.toUpperCase()+' IST DRAN',s.color,22,.8)}
+ endShot(){this.waiting=false;this.idle=0;if(!this.pottedOwn)this.turn=(this.turn+1)%this.n;this.showTurn(this.pottedOwn);this.pottedOwn=false}
+ gameStarted(){this.showTurn(false)}
  began(seat,at,id){const st=this.states[seat.index];if(st.touch!==null||!this.ready(st))return;st.touch=id;st.drag=seat.toScene(at);this.updateAim(seat,st)}
  moved(seat,at,id){const st=this.states[seat.index];if(st.touch!==id)return;st.drag=seat.toScene(at);this.updateAim(seat,st)}
  ended(seat,at,id){const st=this.states[seat.index];if(st.touch!==id)return;st.drag=seat.toScene(at);st.touch=null;const pi=this.pullInfo(seat,st);this.hideAim(st);if(pi.valid&&this.ready(st))this.fire(seat,st,pi.dir,260+pi.frac*640)}
@@ -43,19 +47,21 @@ class BilliardGame extends MiniScene{
   st.handle.x=hp.x;st.handle.y=hp.y;st.handle.alpha=.9;st.band.x=(hp.x+st.rest.x)/2;st.band.y=(hp.y+st.rest.y)/2;st.band.h=Math.max(1,hl);st.band.rot=Math.atan2(hp.y-st.rest.y,hp.x-st.rest.x)-Math.PI/2;st.band.alpha=pi.valid?.8:.25;
   const count=pi.valid?3+Math.floor(pi.frac*7):0;st.dots.forEach((dt,i)=>{if(i<count){const dd=this.cueR+14+i*24;dt.x=st.rest.x+pi.dir.x*dd;dt.y=st.rest.y+pi.dir.y*dd;dt.alpha=.85-i*.07}else dt.alpha=0})}
  hideAim(st){st.handle.alpha=0;st.band.alpha=0;st.dots.forEach(d=>d.alpha=0)}
- fire(seat,st,dir,speed){const c=st.cue;c.pos={x:st.rest.x,y:st.rest.y};c.vel={x:dir.x*speed,y:dir.y*speed};c.inPlay=true;c.entered=false;c.stopT=0;c.node.removeAction('pop');c.node.setScale(1);c.node.alpha=1;c.node.x=c.pos.x;c.node.y=c.pos.y;st.cool=COOL;st.readyGlow.removeAction('pulse');st.readyGlow.alpha=0;
+ fire(seat,st,dir,speed){const c=st.cue;c.pos={x:st.rest.x,y:st.rest.y};c.vel={x:dir.x*speed,y:dir.y*speed};c.inPlay=true;c.entered=false;c.stopT=0;this.waiting=true;this.shotBy=seat.index;this.pottedOwn=false;c.node.removeAction('pop');c.node.setScale(1);c.node.alpha=1;c.node.x=c.pos.x;c.node.y=c.pos.y;st.cool=COOL;st.readyGlow.removeAction('pulse');st.readyGlow.alpha=0;
   Sfx.play(speed>650?'kick':'tap');if(!seat.isCPU)Haptic.tap(speed>650?'heavy':'medium');c.node.run(A.sequence([A.scaleTo(1.25,.05),A.scaleTo(1,.1)]),'pop');
   this.sparkAt(st.rest,seat.color,speed>650?8:4,60+speed*.08)}
  gameUpdate(dt){this.soundT-=dt;this.bounceT-=dt;
+  if(this.waiting&&!this.anyMoving()&&this.states.every(st=>!st.cue.inPlay&&st.respawn<=0)){this.waitT=(this.waitT||0)+dt;if(this.waitT>.25){this.waitT=0;this.endShot()}}else this.waitT=0;
+  if(!this.waiting&&!this.seats[this.turn].isCPU){this.idle+=dt;if(this.idle>12){const s=this.seats[this.turn];s.floatText('ZU LANGSAM',{x:0,y:0},white(1,.85),16);this.hideAim(this.states[this.turn]);this.states[this.turn].touch=null;this.endShot()}}
   for(const s of this.seats){const st=this.states[s.index];if(st.cool>0)st.cool-=dt;if(st.respawn>0){st.respawn-=dt;if(st.respawn<=0)this.respawnCue(st)}
    if(!st.cue.inPlay){const rd=this.ready(st),cn=st.cue.node;if(st.respawn<=0)cn.alpha=rd?1:.35;
-    if(rd&&!st.wasReady){st.readyGlow.removeAction('pulse');st.readyGlow.alpha=.8;st.readyGlow.run(A.forever(A.sequence([A.fadeTo(.25,.6),A.fadeTo(.65,.6)])),'pulse');if(s.isCPU)st.cpuThink=.35+(1-s.skill)*1.6+Math.random()*.7}
+    if(rd&&!st.wasReady){st.readyGlow.removeAction('pulse');st.readyGlow.alpha=.8;st.readyGlow.run(A.forever(A.sequence([A.fadeTo(.25,.6),A.fadeTo(.65,.6)])),'pulse');if(s.isCPU)st.cpuThink=.45+(1-s.skill)*.6+Math.random()*.4}
     if(!rd&&st.wasReady){st.readyGlow.removeAction('pulse');st.readyGlow.alpha=0}st.wasReady=rd;if(s.isCPU&&rd){st.cpuThink-=dt;if(st.cpuThink<=0)this.cpuShoot(s,st)}}else st.wasReady=false}
   const steps=3,sdt=dt/steps;for(let k=0;k<steps;k++){for(const b of this.bodies)if(b.active){b.pos.x+=b.vel.x*sdt;b.pos.y+=b.vel.y*sdt}for(const b of this.bodies)if(b.active)this.walls(b);for(const b of this.bodies)if(b.active&&b.entered)this.checkPockets(b);this.collisions()}
-  const fr=Math.pow(.33,dt);
-  for(const b of this.bodies){if(!b.active)continue;let vx=b.vel.x*fr,vy=b.vel.y*fr;const sp=Math.hypot(vx,vy);if(sp>0){const ns=Math.max(0,sp-22*dt);vx=vx/sp*ns;vy=vy/sp*ns;if(ns<12){vx=0;vy=0}}b.vel={x:vx,y:vy};b.node.x=b.pos.x;b.node.y=b.pos.y;const speed=Math.hypot(vx,vy);
+  if(this.waiting)this.shotT=(this.shotT||0)+dt;else this.shotT=0;const fr=Math.pow(this.shotT>2.2?.05:.33,dt);
+  for(const b of this.bodies){if(!b.active)continue;let vx=b.vel.x*fr,vy=b.vel.y*fr;const sp=Math.hypot(vx,vy);if(sp>0){const ns=Math.max(0,sp-22*dt);vx=vx/sp*ns;vy=vy/sp*ns;if(ns<(this.shotT>1.5?30:12)){vx=0;vy=0}}b.vel={x:vx,y:vy};b.node.x=b.pos.x;b.node.y=b.pos.y;const speed=Math.hypot(vx,vy);
    if(speed>260){b.trailT-=dt;if(b.trailT<=0){b.trailT=.028;this.trail(b)}}
-   if(b.isCue&&b.inPlay){if(speed===0){b.stopT+=dt;if(b.stopT>.4)this.retireCue(b)}else b.stopT=0}}
+   if(b.isCue&&b.inPlay){if(speed===0){b.stopT+=dt;if(b.stopT>.2)this.retireCue(b)}else b.stopT=0}}
   if(this.coloured<=0&&!this.ending){this.ending=true;this.bannerAll('ALLE VERSENKT!','#ff0',34,.7);this.flashAll('#ff0',.25);this.finishGame()}}
  trail(b){const t=new Sprite(Gfx.glow(),b.r*2.8,b.r*2.8);t.color=b.isCue?this.seats[b.cueSeat].color:this.seats[b.owner].color;t.cbf=1;t.blend='add';t.alpha=.45;t.x=b.pos.x;t.y=b.pos.y;t.z=15;this.world.add(t);t.run(A.sequence([A.group([A.fadeOut(.3),A.scaleTo(.3,.3)]),A.remove()]))}
  walls(b){const T=this.table,minX=T.x+b.r,maxX=T.r-b.r,minY=T.y+b.r,maxY=T.t-b.r;
@@ -78,7 +84,7 @@ class BilliardGame extends MiniScene{
   const to=A.group([A.moveTo(p.x,p.y,.12),A.scaleTo(.1,.12)]);
   if(b.isCue){b.vel={x:0,y:0};b.inPlay=false;b.node.run(A.sequence([to,A.fadeOut(.01)]));const st=this.states[b.cueSeat];st.respawn=.5;st.cool=Math.max(st.cool,.6);return}
   b.alive=false;this.coloured--;b.vel={x:0,y:0};b.node.run(A.sequence([to,A.remove()]));
-  if(b.lastHit>=0){const s=this.seats[b.lastHit],own=b.owner===b.lastHit,pts=own?2:1;this.addScore(s,pts);this.addStat('balls',1,s);let lp=s.local(p);const lim=s.w/2-70;lp.x=Math.max(-lim,Math.min(lim,lp.x));lp.y=Math.max(-s.h/2+20,Math.min(s.h/2+400,lp.y));
+  if(b.lastHit>=0){const s=this.seats[b.lastHit],own=b.owner===b.lastHit,pts=own?2:1;if(own&&b.lastHit===this.shotBy)this.pottedOwn=true;this.addScore(s,pts);this.addStat('balls',1,s);let lp=s.local(p);const lim=s.w/2-70;lp.x=Math.max(-lim,Math.min(lim,lp.x));lp.y=Math.max(-s.h/2+20,Math.min(s.h/2+400,lp.y));
    s.floatText('VERSENKT +'+pts,lp,own?'#ff0':s.color,s.w<250?15:19);if(own)this.flashAll(s.color,.12);if(!s.isCPU)Haptic.tap(own?'heavy':'medium');Sfx.play(own?'coin':'right')}else Sfx.play('miss')}
  pocketBurst(p,color){const ring=new Sprite(Gfx.circle(PR,'rgba(0,0,0,0)',color),PR*2,PR*2);ring.x=p.x;ring.y=p.y;ring.z=38;ring.blend='add';this.world.add(ring);ring.run(A.sequence([A.group([A.scaleTo(2.4,.35),A.fadeOut(.35)]),A.remove()]));
   for(let i=0;i<16;i++){const d=new Sprite(Gfx.dot(),8,8);d.color=color;d.cbf=1;d.blend='add';d.x=p.x;d.y=p.y;d.z=40;this.world.add(d);const a=Math.random()*6.28,r=rr(30,110);d.run(A.sequence([A.group([A.moveBy(Math.cos(a)*r,Math.sin(a)*r,.5),A.fadeOut(.5),A.scaleTo(.2,.5)]),A.remove()]))}}
@@ -91,7 +97,7 @@ class BilliardGame extends MiniScene{
    let sc=cut*100-(d1+len)*.06;if(p.owner===s.index)sc+=30;if(blocked)sc-=70;cands.push({score:sc,aim:g,dist:d1+len})}
   let aim,dist;if(!cands.length){const p=targets.reduce((m,o)=>Math.hypot(o.pos.x-c.x,o.pos.y-c.y)<Math.hypot(m.pos.x-c.x,m.pos.y-c.y)?o:m);aim=p.pos;dist=Math.hypot(p.pos.x-c.x,p.pos.y-c.y)+200}
   else{cands.sort((a,b)=>b.score-a.score);const top=Math.random()<.35+s.skill*.6,idx=top?0:Math.floor(Math.random()*Math.min(3,cands.length));aim=cands[idx].aim;dist=cands[idx].dist}
-  const ang=Math.atan2(aim.y-c.y,aim.x-c.x),err=rr(-1,1)*(1-s.skill)*.24+rr(-.012,.012),a2=ang+err;let dir={x:Math.cos(a2),y:Math.sin(a2)};if(dir.x*inw.dx+dir.y*inw.dy<.2)dir={x:inw.dx,y:inw.dy};
+  const ang=Math.atan2(aim.y-c.y,aim.x-c.x),err=rr(-1,1)*(1-s.skill)*.11+rr(-.01,.01),a2=ang+err;let dir={x:Math.cos(a2),y:Math.sin(a2)};if(dir.x*inw.dx+dir.y*inw.dy<.2)dir={x:inw.dx,y:inw.dy};
   let speed=dist*1.25+220;speed*=1+rr(-1,1)*(1-s.skill)*.25;speed=Math.max(300,Math.min(900,speed));this.fire(s,st,dir,speed);st.cpuThink=1}
  timeUp(){this.finishGame()}
 }

@@ -74,6 +74,7 @@ class AirHockeyGame extends MiniScene{
   if(this.aliveSeats.length<=1){this.finishGame(this.finalScores());return}
   this.resetPuck(s.alive?s:null,1.1)}
  ptBurst(p,color){for(let i=0;i<26;i++){const d=new Sprite(Gfx.dot(),8,8);d.color=color;d.cbf=1;d.blend='add';d.x=p.x;d.y=p.y;d.z=40;this.world.add(d);const a=Math.random()*6.28,r=rr(40,160);d.run(A.sequence([A.group([A.moveBy(Math.cos(a)*r,Math.sin(a)*r,.5),A.fadeOut(.5)]),A.remove()]))}}
+ displayScores(){return this.seats.map(s=>{const p=this.paddles[s.index];return p.goals+(p.goals===1?' Tor':' Tore')+' · '+(p.outOrder>=0?'raus':Math.max(0,p.lives)+(p.lives===1?' Leben':' Leben'))})}
  finalScores(){return this.seats.map(s=>{const p=this.paddles[s.index],surv=p.outOrder>=0?p.outOrder:this.n;return Math.max(0,p.lives)*1000+surv*100+p.goals})}
  timeUp(){this.finishGame(this.finalScores())}
  cpu(s,p,dt){p.cpuThink-=dt;if(p.cpuThink>0){p.target=this.clampR(p.cpuAim,p.region);return}p.cpuThink=.08+(1-s.skill)*.32;const gc=this.goalCenter(s),inward=s.dirToScene({dx:0,dy:1}),pp=this.puckPos,pv=this.puckVel,pr=this.paddleR;
