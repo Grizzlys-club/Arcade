@@ -183,7 +183,7 @@ link(){const st=Link.state,me=seatsOf(),rem=Link.remote&&Link.remote.seats||[];
  else if(st==='connecting')body=`<div style="text-align:center;padding:30px 0"><div class="big" style="font-size:30px!important">Verbinde …</div><p class="mut">Raum ${esc(Link.code)}</p></div><button class="btn alt sm" data-a="lleave">Abbrechen</button>`;
  else if(st==='waiting')body=`<div style="text-align:center"><p class="mut" style="font-weight:800">Dein Raum-Code</p><div style="font:900 74px/1.1 inherit;letter-spacing:.18em;color:#ffd98a;text-shadow:0 0 30px rgba(255,180,60,.5)">${esc(Link.code)}</div><p style="font-weight:700">Auf dem zweiten Handy: Grizzlys Arcade öffnen → «2 Handys» → Code eingeben.</p><p class="mut">Warte auf Handy 2 …</p></div>${list(me,'Handy 1 · '+me.length+' Spieler','#ff8a00')}<button class="btn alt sm" data-a="lleave">Raum schliessen</button>`;
  else{const host=Link.role==='host',n=me.length+rem.length;body=`<div style="text-align:center"><div class="big" style="font-size:34px!important;color:#40ff73">Verbunden!</div><p style="font-weight:800">${n} Spieler auf 2 Handys</p></div>${list(host?me:rem,'Handy 1'+(host?' (du)':''),'#ff8a00')}${list(host?rem:me,'Handy 2'+(host?'':' (du)'),'#40ccff')}
-  ${host?`<button class="btn" data-a="picker">Spiel wählen</button><button class="btn green sm" data-a="random">Zufallsspiel für beide</button>`:`<div class="card" style="--c:rgba(64,204,255,.5)"><p style="font-weight:800;text-align:center">Handy 1 wählt das Spiel. Es startet hier automatisch.</p></div>`}<button class="btn alt sm" data-a="setup">Spieler auf diesem Handy ändern</button><button class="btn alt sm" data-a="lleave">Verbindung trennen</button>`}
+  ${host?`<div class="card" style="--c:rgba(255,214,26,.6)"><div class="lab" style="color:#ffd61a">Gemeinsam auf einem Feld</div><p class="mut" style="margin:6px 0 10px">Das Spielfeld geht über beide Handys. Legt sie oben aneinander, oder spielt online gegeneinander. Pro Handy 1–4 Spieler.</p><button class="btn" data-a="nah">🏒 Air-Hockey XXL starten</button></div><div class="lab" style="margin:4px 0 6px;text-align:center">Oder jeder auf seinem Handy, gemeinsame Wertung:</div><button class="btn alt" data-a="picker">Spiel wählen</button><button class="btn green sm" data-a="random">Zufallsspiel für beide</button>`:`<div class="card" style="--c:rgba(64,204,255,.5)"><p style="font-weight:800;text-align:center">Handy 1 wählt das Spiel. Es startet hier automatisch.</p></div>`}<button class="btn alt sm" data-a="setup">Spieler auf diesem Handy ändern</button><button class="btn alt sm" data-a="lleave">Verbindung trennen</button>`}
  return bar('2 HANDYS',true)+`<div class="body">${body}</div>`},
 
 tsetup(){const ss=seatsOf(),n=ss.length,r=ctx.rounds,tb=n===2?'Sieg 3 · Niederlage 0 · Unentschieden je 1':n===3?'Platz 1: 4 · Platz 2: 2 · Platz 3: 0 Punkte':'Platz 1: 5 · Platz 2: 3 · Platz 3: 1 · Platz 4: 0 Punkte';
@@ -375,6 +375,7 @@ $app.addEventListener('click',e=>{
    case'lhost':Link.host();break;
    case'ljoin':{const e=document.getElementById('lcode');Link.join(e?e.value:'');break}
    case'lleave':Link.leave();break;
+   case'nah':{const pick=a=>{const h=a.filter(x=>!x.cpu);return(h.length?h:a.slice(0,1)).slice(0,4).map(x=>({name:x.name,color:SEAT[x.card]||'#ff8a00'}))};NetAH.hostStart(pick(Link.mySeats()),pick(Link.remote&&Link.remote.seats||[{name:'Handy 2',card:1}]));break}
    case'tour':ctx.mode='tour';ctx.tour=null;if(location.hash==='#podium')replace('tsetup');else push('tsetup');break;
    case'picker':ctx.tour=null;push('picker');break;
    case'picker2':goHub(()=>push('picker'));break;
@@ -415,6 +416,7 @@ window.__app={ctx,S:()=>S,render};
 applyTheme();render('hub');
 /* ---------- 2 Handys verbinden ---------- */
 Link.mySeats=()=>seatsOf().map(x=>({name:x.name,skin:x.skin,card:x.card,cpu:!!x.cpu}));
+Link.onNet=m=>NetAH.onNet(m);NetAH.onExit=()=>{if(Link.linked())render('link')};
 Link.onChange=()=>{if(ctx.cur==='link'||ctx.cur==='result'||ctx.cur==='hub')render(ctx.cur)};
 Link.onStart=m=>{if(!G[m.id]&&!isNew(m.id))return;S.diff=m.diff;ctx.tour=null;const inside=ctx.cur!=='hub'&&ctx.cur!=='link';try{AR.stop()}catch(e){}
   toast('Handy 1 startet: '+(NAME[m.id]||m.id));begin(m.id,inside,m.round)};

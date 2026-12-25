@@ -13,6 +13,7 @@ window.Link=(()=>{
  function send(o){try{if(bc)bc.postMessage({from:L.role,code:L.code,d:o});else if(conn&&conn.open)conn.send(o)}catch(e){}}
  function hello(ack){send({t:'hello',ack:!!ack,seats:L.mySeats()})}
  function handle(m){if(!m||!m.t)return;
+  if(m.t.slice(0,4)==='nah_'){try{L.onNet&&L.onNet(m)}catch(e){console.error(e)}return}
   if(m.t==='hello'){L.remote={seats:m.seats||[]};if(L.state!=='linked'){set('linked');}else L.onChange();if(!m.ack)hello(true);return}
   if(m.t==='seats'){if(L.remote){L.remote.seats=m.seats||[];L.onChange()}return}
   if(m.t==='start'){L.round=m.round;L.live=null;try{L.onStart(m)}catch(e){console.error(e)}return}
@@ -44,6 +45,7 @@ window.Link=(()=>{
  L.sendLive=(round,seats,scores)=>send({t:'live',round,seats,scores});
  L.sendResult=(round,id,seats,scores,display)=>send({t:'result',round,id,seats,scores,display});
  L.sendSeats=()=>send({t:'seats',seats:L.mySeats()});
+ L.send=send;
  L.phone=()=>L.role==='host'?1:2;
  window.addEventListener('pagehide',()=>{if(L.state==='linked')send({t:'bye'})});
  return L})();
