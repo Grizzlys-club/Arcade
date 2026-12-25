@@ -39,14 +39,19 @@ class Seat{
   this.size={width:this.w,height:this.h};
   this.node=new Node();this.node.x=zone.x+zone.w/2;this.node.y=zone.y+zone.h/2;this.node.rot=this.rotation;
   this.field=new Crop(this.w,this.h);this.node.add(this.field);
-  {const W=Math.ceil(this.w),H=Math.ceil(this.h),ice=new Sprite(Gfx.texture('ice'+W+'x'+H,W,H,1.5,c=>{
-    const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e2336');g.addColorStop(.5,'#16344d');g.addColorStop(1,'#0b1d2e');c.fillStyle=g;c.fillRect(0,0,W,H);
-    const r=c.createRadialGradient(W/2,H*.42,0,W/2,H*.42,Math.max(W,H)*.7);r.addColorStop(0,'rgba(190,230,255,.28)');r.addColorStop(1,'rgba(190,230,255,0)');c.fillStyle=r;c.fillRect(0,0,W,H);
-    c.lineCap='round';let s=W*131+H*7;const rn=()=>(s=(s*16807)%2147483647)/2147483647;
-    for(let i=0;i<46;i++){const x=rn()*W,y=rn()*H,l=20+rn()*90,a=(rn()-.5)*1.2;c.strokeStyle='rgba(220,240,255,'+(.04+rn()*.07)+')';c.lineWidth=.6+rn()*.8;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a)*l*.5,y+Math.sin(a)*l*.5+rn()*8,x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()}
-    c.strokeStyle='rgba(255,90,60,.16)';c.lineWidth=3;c.beginPath();c.moveTo(0,H*.5);c.lineTo(W,H*.5);c.stroke();
-    c.strokeStyle='rgba(80,150,255,.14)';c.lineWidth=2.5;[.2,.8].forEach(k=>{c.beginPath();c.moveTo(0,H*k);c.lineTo(W,H*k);c.stroke()});
-    c.strokeStyle='rgba(255,90,60,.12)';c.lineWidth=2;c.beginPath();c.arc(W/2,H*.5,Math.min(W,H)*.16,0,7);c.stroke()}),W,H);ice.z=-900;this.field.add(ice)}}
+  {const W=Math.ceil(this.w),H=Math.ceil(this.h),ice=new Sprite(Gfx.texture('hall3_'+W+'x'+H,W,H,1.5,c=>{
+    /* Unihockey-Halle: Sportboden, Hallenlicht, echte Linien */
+    const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f2a4c');g.addColorStop(.5,'#15365e');g.addColorStop(1,'#0e284a');c.fillStyle=g;c.fillRect(0,0,W,H);
+    try{const sc=c.getTransform().a||1,pw=Math.ceil(W*sc),ph=Math.ceil(H*sc),id=c.getImageData(0,0,pw,ph),d=id.data;let s=W*131+H*7;for(let i=0;i<d.length;i+=4){s=(s*16807)%2147483647;const n=(s/2147483647-.5)*14;d[i]+=n;d[i+1]+=n;d[i+2]+=n}c.putImageData(id,0,0)}catch(e){}
+    c.strokeStyle='rgba(0,0,0,.07)';c.lineWidth=1;for(let x=W/6;x<W;x+=W/3){c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke()}
+    const r=c.createRadialGradient(W/2,H*.5,0,W/2,H*.5,Math.max(W,H)*.62);r.addColorStop(0,'rgba(255,246,225,.11)');r.addColorStop(.55,'rgba(255,246,225,.02)');r.addColorStop(1,'rgba(0,0,12,.45)');c.fillStyle=r;c.fillRect(0,0,W,H);
+    [[.25,.3],[.75,.3],[.25,.7],[.75,.7]].forEach(([x,y])=>{const q=c.createRadialGradient(W*x,H*y,0,W*x,H*y,Math.min(W,H)*.3);q.addColorStop(0,'rgba(255,255,255,.05)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,W,H)});
+    const m=Math.min(W,H),lw=Math.max(1.5,m*.007);c.strokeStyle='rgba(255,255,255,.2)';c.lineWidth=lw;
+    c.beginPath();c.moveTo(0,H/2);c.lineTo(W,H/2);c.stroke();c.fillStyle='rgba(255,255,255,.3)';c.beginPath();c.arc(W/2,H/2,lw*1.6,0,7);c.fill();
+    const gw=W*.42,gd=H*.13,sw=W*.2,sd=H*.045;[0,1].forEach(e=>{const y0=e?H-gd:0,y1=e?H-sd:0;c.strokeRect(W/2-gw/2,y0,gw,gd);c.strokeRect(W/2-sw/2,y1,sw,sd);
+     [[.18,e?.78:.22],[.82,e?.78:.22]].forEach(([x,y])=>{c.beginPath();c.moveTo(W*x-lw*2.5,H*y);c.lineTo(W*x+lw*2.5,H*y);c.moveTo(W*x,H*y-lw*2.5);c.lineTo(W*x,H*y+lw*2.5);c.stroke()})});
+    c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=lw*.8;[.3,.7].forEach(x=>{[.5].forEach(y=>{c.beginPath();c.moveTo(W*x-lw*2.5,H*y);c.lineTo(W*x+lw*2.5,H*y);c.moveTo(W*x,H*y-lw*2.5);c.lineTo(W*x,H*y+lw*2.5);c.stroke()})});
+    const v=c.createLinearGradient(0,0,W,0);v.addColorStop(0,'rgba(0,0,0,.22)');v.addColorStop(.08,'rgba(0,0,0,0)');v.addColorStop(.92,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.22)');c.fillStyle=v;c.fillRect(0,0,W,H)}),W,H);ice.z=-900;this.field.add(ice)}}
  get center(){return{x:this.zone.x+this.zone.w/2,y:this.zone.y+this.zone.h/2}}
  local(p){const dx=p.x-(this.zone.x+this.zone.w/2),dy=p.y-(this.zone.y+this.zone.h/2),c=Math.cos(-this.rotation),s=Math.sin(-this.rotation);return{x:dx*c-dy*s,y:dx*s+dy*c}}
  toScene(l){const c=Math.cos(this.rotation),s=Math.sin(this.rotation);return{x:this.zone.x+this.zone.w/2+l.x*c-l.y*s,y:this.zone.y+this.zone.h/2+l.x*s+l.y*c}}
