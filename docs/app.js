@@ -107,6 +107,13 @@ const TRO='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><
 function sheetBack(){history.back()}
 
 /* ---------- Bildschirme ---------- */
+const PH2='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-.14em"><rect x="3" y="4" width="8" height="15" rx="2"/><rect x="13" y="4" width="8" height="15" rx="2"/><path d="M6.5 16.5h1M16.5 16.5h1"/></svg>';
+function linkBoard(r){const rr=Link.remoteRes[r.lround],host=Link.role==='host',myPh=host?1:2,otPh=host?2:1;
+ if(!rr)return `<div class="card" style="--c:rgba(64,204,255,.5);text-align:center"><div class="lab" style="color:#40ccff">8-Spieler-Wertung</div><p class="mut" style="margin-top:6px;font-weight:800">Warte auf das Ergebnis von Handy ${otPh} …</p></div>`;
+ const all=r.seats.map((x,i)=>({x,ph:myPh,sc:r.scores[i],d:r.display&&r.display[i]})).concat(rr.seats.map((x,i)=>({x,ph:otPh,sc:rr.scores[i],d:rr.display&&rr.display[i]})));
+ all.sort((a,b)=>(b.sc??-1e9)-(a.sc??-1e9));let pos=0,prev=null;all.forEach((e,k)=>{if(e.sc!==prev){pos=k+1;prev=e.sc}e.pos=pos});
+ const top=all.filter(e=>e.pos===1),champ=top.length>1?'Unentschieden':esc(top[0].x.name)+' (Handy '+top[0].ph+')';
+ return `<div class="card" style="--c:rgba(255,214,26,.6)"><div class="lab" style="color:#ffd61a;text-align:center">Gemeinsame Wertung · 2 Handys · ${all.length} Spieler</div><div style="text-align:center;font-weight:900;font-size:20px;margin-top:6px;color:#ffd61a">🏆 ${champ}</div><div style="display:grid;gap:6px;margin-top:10px">${all.map(e=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:${e.pos===1?'rgba(255,214,26,.16)':'rgba(255,255,255,.05)'}"><b style="width:22px;text-align:center;color:${e.pos===1?'#ffd61a':'#fff'}">${e.pos}</b>${bimg(e.x.skin,24,true)}<span style="flex:1;font-weight:800;color:${SEAT[e.x.card]||'#fff'}">${esc(e.x.name)}</span><span class="mut" style="font-size:11px;font-weight:800">H${e.ph}</span><span style="font-weight:900;min-width:52px;text-align:right">${e.d!=null?esc(e.d):e.sc==null?'':e.sc}</span></div>`).join('')}</div></div>`}
 const SCREENS={
 hub(){const L=lvl(),p=Math.round(L.into/L.need*100),tasks=M.todays(),done=tasks.filter(t=>S.daily.claimed.includes(t.id)).length,f=featured(),ss=seatsOf();
  const next=tasks.find(t=>!S.daily.claimed.includes(t.id));
@@ -119,6 +126,7 @@ hub(){const L=lvl(),p=Math.round(L.into/L.need*100),tasks=M.todays(),done=tasks.
  <button class="strip" data-a="setup" aria-label="Spieler ändern">${ss.map(s=>`<div class="p">${bimg(s.skin,40,true)}<span style="color:${SEAT[s.card]}">${esc(s.name)}</span></div>`).join('')}<div class="p" style="color:var(--or)"><div style="font-size:20px">${GI_.users}</div><span>ÄNDERN</span></div></button>
  <button class="feat" style="--c:rgba(255,138,0,.6)" data-g="${f}" data-ok="1"><img src="img/games/${f}.jpg" alt=""><div style="min-width:0"><small>Spiel des Tages</small><b>${NAME[f]}</b></div><span class="go">▶</span></button>
  <button class="btn" data-a="tour" style="min-height:62px">${TRO} Turnier</button>
+ <button class="strip" data-a="link" style="border-radius:14px;padding:12px 14px;justify-content:space-between;--c:${Link.linked()?'#40ff73':'#40ccff'};border-color:${Link.linked()?'rgba(64,255,115,.6)':'rgba(64,204,255,.45)'}"><span style="font-weight:900;color:${Link.linked()?'#40ff73':'#40ccff'}">${PH2} 2 Handys · bis 8 Spieler</span><span class="mut" style="font-weight:800;font-size:13px">${Link.linked()?'Verbunden ●':'Verbinden'}</span></button>
  <div class="row"><button class="btn blue" data-a="picker" style="flex:1;min-height:54px;font-size:17px;white-space:nowrap;padding:0 8px">${ALL.length} Spiele</button><button class="btn green" data-a="random" style="flex:1;min-height:54px;font-size:17px;padding:0 8px"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-.12em"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg> Zufall</button></div>
  <div class="row"><button class="mini" style="--c:#ff4db3" data-a="shop">${IC.shop}Shop</button><button class="mini" style="--c:#40ccff" data-a="stats">${IC.stats}Stats</button><button class="mini" style="--c:#ffd61a" data-a="ach">${IC.ach}Erfolge</button><button class="mini" style="--c:#40ff73" data-a="wheel">${IC.gift}Bonus${canWheel()?'<i class="dot"></i>':''}</button></div>
  <button class="strip" style="border-radius:14px;padding:11px 14px;font-weight:800;justify-content:space-between" data-a="ach"><span class="mut" style="font-weight:800"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="vertical-align:-.12em"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg> Tagesaufgaben ${done}/${tasks.length}</span><span style="color:var(--or);font-weight:900;font-size:13px">${next?next.title:'Alles geschafft'}</span></button>
@@ -162,7 +170,21 @@ result(){const r=ctx.res,t=ctx.tour,fin=t&&t.round===t.rounds-1;
  const rows=r.order.map((si,k)=>{const s=r.seats[si],sc=r.scores[si];return `<div class="rank${k===0?' win':''}"><span class="p">${r.pos[k]}</span>${bimg(s.skin,34,true)}<span class="nm" style="color:${SEAT[s.card]}">${esc(s.name)}</span><span class="sc">${r.display&&r.display[si]!=null?esc(r.display[si]):sc==null?(k===0?'Sieg':''):sc+' '+unitOf(ctx.sess.id)}${t?'<br>+'+r.pts[si]+' Pkt':''}</span></div>`}).join('');
  return `<div class="body" style="justify-content:center"><div style="text-align:center">${r.tie?'':`<div class="halo">${bimg(r.seats[r.order[0]].skin,104,true)}</div>`}<div class="lab">${NAME[ctx.sess.id]}</div>${(()=>{const t=r.tie?'Unentschieden':r.teamRes?r.seats[r.order[0]].name+' & '+r.seats[r.order[1]].name+' gewinnen':r.seats[r.order[0]].name+' gewinnt',fs=Math.max(28,Math.min(46,Math.floor(330/(t.length*.64))));return `<div class="big" style="margin-top:6px;font-size:${fs}px!important;overflow-wrap:anywhere">${esc(t)}</div>`+(r.teamRes?`<div class="mut" style="margin-top:4px;font-weight:800">2 gegen 2${r.display?'':` · Team 1: ${r.teamRes.a} · Team 2: ${r.teamRes.b}`}</div>`:'')})()}${r.gain?`<div class="mut" style="margin-top:10px">+${r.coins} ${coin(' s')} · +${r.gain} XP${r.rec?' · Neuer Rekord!':''}</div>`:''}${r.comeback?`<div class="pill" style="margin-top:8px;border-color:rgba(255,138,0,.7);color:#ffd98a">${GI_.flame} Aufholjagd! ${esc(r.comeback)} +2 Bonus</div><br>`:''}${(r.msgs||[]).map(m=>`<div class="pill" style="margin-top:6px">${esc(m)}</div>`).join('<br>')}</div>
  <div style="display:grid;gap:10px">${rows}</div>
- ${t?`<button class="btn" data-a="next">${fin?'Zur Siegerehrung':'Nächste Runde'}</button>`:`<button class="btn" data-a="again">↻ Nochmal</button><button class="btn blue sm" data-a="picker2">Anderes Spiel</button><button class="btn alt sm" data-a="share">↗ Ergebnis teilen</button><button class="btn alt sm" data-a="home">Hauptmenü</button>`}</div>`},
+ ${r.lround?linkBoard(r):''}
+ ${t?`<button class="btn" data-a="next">${fin?'Zur Siegerehrung':'Nächste Runde'}</button>`:(r.lround&&Link.linked()&&Link.role==='guest')?`<div class="card" style="--c:rgba(64,204,255,.5)"><p style="text-align:center;font-weight:800">Handy 1 wählt das nächste Spiel. Es startet hier automatisch.</p></div><button class="btn alt sm" data-a="home">Hauptmenü</button>`:`<button class="btn" data-a="again">↻ Nochmal</button><button class="btn blue sm" data-a="picker2">Anderes Spiel</button><button class="btn alt sm" data-a="share">↗ Ergebnis teilen</button><button class="btn alt sm" data-a="home">Hauptmenü</button>`}</div>`},
+
+link(){const st=Link.state,me=seatsOf(),rem=Link.remote&&Link.remote.seats||[];
+ const list=(seats,title,col)=>`<div class="card" style="--c:${col}"><div class="lab" style="color:${col}">${title}</div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px">${seats.map(x=>`<div style="text-align:center;min-width:64px">${bimg(x.skin,34,true)}<div style="font-weight:800;font-size:13px;color:${SEAT[x.card]||'#fff'}">${esc(x.name)}${x.cpu?' <span class="mut">CPU</span>':''}</div></div>`).join('')||'<span class="mut">noch niemand</span>'}</div></div>`;
+ let body='';
+ if(st==='off'||st==='connecting'&&!Link.code)body=`<p style="text-align:center;font-weight:700;color:rgba(255,255,255,.85)">Verbinde zwei Handys. Jedes Handy spielt mit bis zu 4 Leuten, gestartet wird gleichzeitig. Am Ende gibt es eine gemeinsame Rangliste von Platz 1 bis 8.</p>
+  ${Link.err?`<div class="card" style="--c:rgba(255,59,59,.6)"><p style="color:#ff8080;font-weight:800">${esc(Link.err)}</p></div>`:''}
+  <div class="card" style="--c:rgba(255,138,0,.6)"><div class="lab">Handy 1</div><p class="mut" style="margin:6px 0 10px">Du wählst die Spiele aus.</p><button class="btn" data-a="lhost">Raum erstellen</button></div>
+  <div class="card" style="--c:rgba(64,204,255,.6)"><div class="lab" style="color:#40ccff">Handy 2</div><p class="mut" style="margin:6px 0 10px">Gib den Code vom anderen Handy ein.</p><input id="lcode" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="off" style="width:100%;font:900 34px/1 inherit;letter-spacing:.35em;text-align:center;padding:12px;border-radius:14px;border:2px solid rgba(64,204,255,.5);background:rgba(0,0,0,.35);color:#fff;margin-bottom:10px"><button class="btn blue" data-a="ljoin">Beitreten</button></div>`;
+ else if(st==='connecting')body=`<div style="text-align:center;padding:30px 0"><div class="big" style="font-size:30px!important">Verbinde …</div><p class="mut">Raum ${esc(Link.code)}</p></div><button class="btn alt sm" data-a="lleave">Abbrechen</button>`;
+ else if(st==='waiting')body=`<div style="text-align:center"><p class="mut" style="font-weight:800">Dein Raum-Code</p><div style="font:900 74px/1.1 inherit;letter-spacing:.18em;color:#ffd98a;text-shadow:0 0 30px rgba(255,180,60,.5)">${esc(Link.code)}</div><p style="font-weight:700">Auf dem zweiten Handy: Grizzlys Arcade öffnen → «2 Handys» → Code eingeben.</p><p class="mut">Warte auf Handy 2 …</p></div>${list(me,'Handy 1 · '+me.length+' Spieler','#ff8a00')}<button class="btn alt sm" data-a="lleave">Raum schliessen</button>`;
+ else{const host=Link.role==='host',n=me.length+rem.length;body=`<div style="text-align:center"><div class="big" style="font-size:34px!important;color:#40ff73">Verbunden!</div><p style="font-weight:800">${n} Spieler auf 2 Handys</p></div>${list(host?me:rem,'Handy 1'+(host?' (du)':''),'#ff8a00')}${list(host?rem:me,'Handy 2'+(host?'':' (du)'),'#40ccff')}
+  ${host?`<button class="btn" data-a="picker">Spiel wählen</button><button class="btn green sm" data-a="random">Zufallsspiel für beide</button>`:`<div class="card" style="--c:rgba(64,204,255,.5)"><p style="font-weight:800;text-align:center">Handy 1 wählt das Spiel. Es startet hier automatisch.</p></div>`}<button class="btn alt sm" data-a="setup">Spieler auf diesem Handy ändern</button><button class="btn alt sm" data-a="lleave">Verbindung trennen</button>`}
+ return bar('2 HANDYS',true)+`<div class="body">${body}</div>`},
 
 tsetup(){const ss=seatsOf(),n=ss.length,r=ctx.rounds,tb=n===2?'Sieg 3 · Niederlage 0 · Unentschieden je 1':n===3?'Platz 1: 4 · Platz 2: 2 · Platz 3: 0 Punkte':'Platz 1: 5 · Platz 2: 3 · Platz 3: 1 · Platz 4: 0 Punkte';
  return bar('TURNIER',true,coinPill())+`<div class="body"><div style="text-align:center;color:#ffd61a;filter:drop-shadow(0 0 16px rgba(255,214,26,.5))"><svg viewBox="0 0 24 24" width="84" height="84" fill="currentColor"><path d="M7 3h10v4a5 5 0 01-4 4.9V15h3v2h-8v-2h3v-3.1A5 5 0 017 7zM5 4h2v3H5a1 1 0 000 0zm12 0h2v2a3 3 0 01-2 2.8z"/></svg></div>
@@ -224,6 +246,7 @@ wheel(){const W=M.WHEEL,n=W.length,seg=360/n,can=canWheel()&&!ctx.spin,bonus=Mat
 };
 
 function render(name){
+  if(ctx.lastScr==='setup'&&name!=='setup'&&Link.linked())Link.sendSeats();
   ctx.cur=name;
   if(name!=='game'){ctx.inGame=false;R.stop();AR.stop()}
   const prev=ctx.lastScr;ctx.lastScr=name;
@@ -242,8 +265,9 @@ function setOv(html){ctx.ov=html;const ov=document.getElementById('ov');if(!ov)r
 /* ---------- Spielablauf ---------- */
 function countdown(cb){const f=document.getElementById('frame');if(!f){cb();return}let n=3;const o=document.createElement('div');o.className='cd';f.appendChild(o);setOv('');
  const step=()=>{if(!document.body.contains(o)){return}if(n>0){o.innerHTML='<b key="'+n+'">'+n+'</b>';try{Sfx.play('beep');Haptic&&Haptic.tap&&Haptic.tap()}catch(e){}n--;setTimeout(step,650)}else{o.innerHTML='<b class="go">LOS!</b>';try{Sfx.play('go')}catch(e){}setTimeout(()=>{o.remove();cb()},420)}};step()}
-function begin(id,fromReplace){
+function begin(id,fromReplace,lround){
   ctx.sess={id,seats:ctx.tour?ctx.tour.seats:seatsOf(),scores:[],turn:0};
+  if(lround)ctx.sess.lround=lround;else if(Link.isHost()&&!ctx.tour)ctx.sess.lround=Link.startRound(id,S.diff);
   ctx.inGame=true;ctx.ov='';
   if(fromReplace)replace('game');else push('game');
   ctx.inGame=true;
@@ -315,7 +339,8 @@ function finish(o){
   gain=14+(winnerHuman?18:0)+(ctx.tour?6:0);if(S.xpBoost>0){gain*=2;S.xpBoost--}
   msgs.push(...addXP(gain),...checkAch(),...checkDaily());save();
   let comeback=null;if(ctx.tour){const li=tourLast(ctx.tour);if(li>=0&&order[0]===li&&!tie){pts[li]+=2;comeback=s.seats[li].name}ctx.tour.points=ctx.tour.points.map((p,i)=>p+pts[i])}
-  ctx.res={seats:s.seats,display:o.display||null,order,pos,scores,pts,gain,coins,rec,winnerHuman,tie,msgs,comeback,teamRes};beep(winnerHuman?660:330,.25);buzz(30);if(winnerHuman)setTimeout(confetti,300);
+  if(s.lround&&Link.linked())Link.sendResult(s.lround,s.id,s.seats.map(x=>({name:x.name,skin:x.skin,card:x.card,cpu:!!x.cpu})),o.scores||[],o.display||null);
+  ctx.res={lround:s.lround||0,seats:s.seats,display:o.display||null,order,pos,scores,pts,gain,coins,rec,winnerHuman,tie,msgs,comeback,teamRes};beep(winnerHuman?660:330,.25);buzz(30);if(winnerHuman)setTimeout(confetti,300);
   ctx.inGame=false;ctx.fromGame=true;replace('result');
 }
 function pause(){if(!ctx.inGame)return;if(isNew(ctx.sess.id)){AR.pause();ctx.prevOv='';setOv(`<h2>Pause</h2><p>${esc(RULES[ctx.sess.id]||'')}</p><button class="btn" data-a="resume">▶ Weiter</button><button class="btn alt" data-a="restart">Neu starten</button><button class="btn red" data-a="quit">${ctx.tour?'Turnier abbrechen':'Zur Spielwahl'}</button>`);return}R.pause();ctx.prevOv=ctx.ov;setOv('<h2>Pause</h2><button class="btn" data-a="resume">Weiterspielen</button><button class="btn alt" data-a="quit">Spiel beenden</button>')}
@@ -346,6 +371,10 @@ $app.addEventListener('click',e=>{
   switch(d.a){
    case'back':history.back();break;
    case'setup':push('setup');break;
+   case'link':push('link');break;
+   case'lhost':Link.host();break;
+   case'ljoin':{const e=document.getElementById('lcode');Link.join(e?e.value:'');break}
+   case'lleave':Link.leave();break;
    case'tour':ctx.mode='tour';ctx.tour=null;if(location.hash==='#podium')replace('tsetup');else push('tsetup');break;
    case'picker':ctx.tour=null;push('picker');break;
    case'picker2':goHub(()=>push('picker'));break;
@@ -384,4 +413,12 @@ const tourLast=t=>{if(!t||t.round<1||t.seats.length<2)return -1;const mn=Math.mi
 function pickRound(){const t=ctx.tour,pool=gamesFor(t.seats.length).filter(id=>id!==t.last);t.next=pool[Math.floor(Math.random()*pool.length)];t.last=t.next}
 window.__app={ctx,S:()=>S,render};
 applyTheme();render('hub');
+/* ---------- 2 Handys verbinden ---------- */
+Link.mySeats=()=>seatsOf().map(x=>({name:x.name,skin:x.skin,card:x.card,cpu:!!x.cpu}));
+Link.onChange=()=>{if(ctx.cur==='link'||ctx.cur==='result'||ctx.cur==='hub')render(ctx.cur)};
+Link.onStart=m=>{if(!G[m.id]&&!isNew(m.id))return;S.diff=m.diff;ctx.tour=null;const inside=ctx.cur!=='hub'&&ctx.cur!=='link';try{AR.stop()}catch(e){}
+  toast('Handy 1 startet: '+(NAME[m.id]||m.id));begin(m.id,inside,m.round)};
+setInterval(()=>{try{if(!Link.linked()||!ctx.inGame||!ctx.sess||!ctx.sess.lround||!AR.scene)return;const sc=AR.scene;if(sc.phase!=='playing')return;
+  Link.sendLive(ctx.sess.lround,sc.seats.map(x=>({name:x.name,color:x.color})),sc.seats.map(x=>x.score))}catch(e){}},500);
 })();
+

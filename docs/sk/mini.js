@@ -87,7 +87,11 @@ class MiniScene extends Node{
   for(let i=0;i<count;i++){const skill=Math.max(.1,Math.min(1,base+(Math.random()*2-1)*jitter)),s=new Seat(i,players[i],skill,placed[i][0],placed[i][1]);s.scene=this;this.seats.push(s)}}
  setupGame(){}gameStarted(){}gameUpdate(dt){}timeUp(){this.finishGame()}began(){}moved(){}ended(){}
  build(){if(this.built)return;this.built=true;this.add(this.world);this.add(this.hud);this.hud.z=1000;this.buildBackground();
-  this.seats.forEach(s=>{s.node.z=10;this.world.add(s.node);this.buildSeatChrome(s)});this.setupGame();this.buildHUD();if(!this.useCountdown){this.phase='playing';this.gameStarted()}}
+  this.seats.forEach(s=>{s.node.z=10;this.world.add(s.node);this.buildSeatChrome(s)});this.setupGame();this.buildHUD();if(!this.useCountdown){this.phase='playing';this.gameStarted()}else if(this.n>=2&&!this.noIntro)this.buildIntro()}
+ buildIntro(){const W=390,H=SKC.SH,o=new Node();o.z=900;this.hud.add(o);this.introNode=o;this.introT=1.9;const bg=new Sprite(null,W,H,'rgba(5,5,8,.78)');bg.x=W/2;bg.y=H/2;o.add(bg);
+  this.seats.forEach((s,i)=>{const g=new Node();g.x=s.node.x;g.y=s.node.y;g.rot=s.rotation;o.add(g);const gl=new Sprite(Gfx.glow(),220,220);gl.color=s.color;gl.cbf=1;gl.blend='add';gl.alpha=.55;g.add(gl);const b=new BearNode(s.skin,Math.min(96,s.h*.42),i%2===1);b.y=-30;g.add(b);const nm=label(s.name.toUpperCase(),24,s.color);nm.y=-52;g.add(nm);if(s.isCPU){const c=label('CPU',12,white(1,.6));c.y=-72;g.add(c)}
+   g.setScale(0);g.run(A.sequence([A.wait(.12+i*.16),A.run(()=>{try{Sfx.play('tap')}catch(e){}}),A.scaleTo(1.15,.16),A.scaleTo(1,.1)]))});
+  const vs=label(this.n===2?'VS':this.n===3?'1 VS 1 VS 1':'ALLE GEGEN ALLE',this.n===2?96:this.n===3?40:34,'#ffd98a');if(this.teams)vs.text='2 VS 2';vs.x=W/2;vs.y=H/2;vs.z=5;vs.setScale(3);vs.alpha=0;o.add(vs);vs.run(A.sequence([A.wait(.35+this.n*.16),A.group([A.fadeIn(.12),A.scaleTo(1,.18)]),A.run(()=>{this.camShake(9);this.flashAll('#ffd98a',.18);try{Sfx.play('whistle')}catch(e){}}),A.repeat(A.sequence([A.scaleTo(1.08,.18),A.scaleTo(1,.18)]),3)]))}
  buildBackground(){const bg=new Sprite(Gfx.backdrop('game'+SH,rgba(.07,.06,.14),rgba(.02,.02,.05),Theme.orange,SW,SH),SW,SH);bg.ax=0;bg.ay=0;bg.z=-100;this.world.add(bg);this.bgSprite=bg;
   if(this.layout==='zones'&&this.seats.length===3){const hh=(SH-topInset-bottomInset-bandH)/2,logo=new Sprite(Gfx.logo,0,0),d=Math.min(SW/2,hh)*.7;logo.w=d;logo.h=d;logo.x=SW/4;logo.y=this.bandY+bandH/2+hh/2;logo.alpha=.55;logo.rot=Math.PI;logo.z=-50;this.world.add(logo);logo.run(A.forever(A.sequence([A.scaleTo(1.05,1.2),A.scaleTo(.95,1.2)])))}}
  buildSeatChrome(s){const panel=new Sprite(Gfx.pill(s.w,s.h,s.color.replace(/[\d.]+\)$/,'.07)'),s.color.replace(/[\d.]+\)$/,'.55)'),18,false),s.w,s.h);panel.z=-40;s.node.add(panel);
@@ -104,6 +108,15 @@ class MiniScene extends Node{
  setActiveSeat(i){if(!this.seats.length)return;this.activeSeatIndex=Math.max(0,Math.min(this.seats.length-1,i));const prevA=this._prevActive;this.seats.forEach(s=>s.node.hidden=s.index!==this.activeSeatIndex);this.refreshTurnBoard();if(prevA!=null&&prevA!==this.activeSeatIndex){const nn=this.seats[this.activeSeatIndex].node;nn.alpha=0;nn.run(A.fadeTo(1,.3),'turnIn')}this._prevActive=this.activeSeatIndex;
   if(this.seats.length>1&&this.phase==='playing'){const s=this.seats[this.activeSeatIndex];s.banner(s.name.toUpperCase()+' IST DRAN',s.color,26,.9)}}
  refreshTurnBoard(){this.turnLabels.forEach((l,i)=>{if(i>=this.seats.length)return;const s=this.seats[i];l.text=s.name.slice(0,7).toUpperCase()+' '+s.score;l.alpha=i===this.activeSeatIndex?1:.5})}
+ /* Live-Stand vom zweiten Handy */
+ linkTicker(dt){const Lk=window.Link;if(!Lk||!Lk.linked||!Lk.linked()||!Lk.live)return;this._lkT=(this._lkT||0)-dt;if(this._lkT>0)return;this._lkT=.25;const lv=Lk.live;
+  if(!this.lkNode){const n=new Node();n.z=850;this.hud.add(n);this.lkNode=n;const bg=new Sprite(Gfx.pill(250,22,'rgba(5,8,14,.82)','rgba(64,204,255,.7)',11),250,22);n.add(bg);const t=label('',11,'#7fdcff');t.z=1;n.add(t);this.lkLabel=t;
+   const tb=this.timeBar;n.x=195;n.y=tb?tb.y+(tb.y<SKC.SH/2?20:-20):SKC.SH-90}
+  const arr=(lv.seats||[]).map((x,i)=>({n:String(x.name||'').slice(0,7).toUpperCase(),s:(lv.scores||[])[i]||0})).sort((a,b)=>b.s-a.s);
+  this.lkLabel.text='HANDY '+(Lk.phone()===1?2:1)+': '+arr.map(e=>e.n+' '+e.s).join(' · ')}
+ /* Finale: letzte 10 Sekunden zählen doppelt */
+ startFinale(){this.finale=true;this.bannerAll('FINALE!','#ff3b3b',52,.9);this.camShake(6);try{Sfx.play('whistle')}catch(e){}Juice.haptic('heavy');this.run(A.sequence([A.wait(1),A.run(()=>{if(this.phase==='playing')this.bannerAll('DOPPELTE PUNKTE','#ffd98a',26,1)})]));
+  this.seats.forEach(s=>{const r=new Sprite(Gfx.pill(s.w-4,s.h-4,'rgba(0,0,0,0)','#ff3b3b',14,false),s.w-4,s.h-4);r.z=480;r.alpha=0;s.node.add(r);r.run(A.forever(A.sequence([A.fadeTo(.9,.25),A.fadeTo(.25,.25)])));const x=label('×2',20,'#ff3b3b');x.x=s.w/2-26;x.y=s.h/2-58;x.z=481;s.node.add(x);x.run(A.forever(A.sequence([A.scaleTo(1.25,.25),A.scaleTo(1,.25)])))})}
  /* Sudden Death: Gleichstand an der Spitze bei Zeitende -> nächster Punkt entscheidet */
  tryOvertime(){if(this.ot||this.n<2||this.timeUp!==MiniScene.prototype.timeUp||this.noOvertime)return false;const al=this.seats.filter(s=>s.alive);if(al.length<2)return false;const best=Math.max(...al.map(s=>s.score)),lead=al.filter(s=>s.score===best);if(lead.length<2)return false;
   this.ot=true;this.otLeaders=lead.map(s=>s.index);this.duration=this.elapsed+15;this.lastSec=99;if(this.timeBar){this.timeBar.color='#ff3b3b';this.timeBar.sy=1}
@@ -131,7 +144,7 @@ class MiniScene extends Node{
  setScore(seat,v){const gained=v>seat.score,old=seat.score;seat.score=v;this.juiceScore(seat,v,old);if(this.layout==='turns')this.refreshTurnBoard();
   if(gained&&seat.scoreLabel&&seat.scoreLabel.parent){const p=seat.scoreLabel.parent.convert(seat.scoreLabel.x,seat.scoreLabel.y,this);this.burst(p,seat.color)}
   if(this.ot)this.checkOvertime();if(seat.scoreLabel){seat.scoreLabel.text=String(v);seat.scoreLabel.removeAllActions();seat.scoreLabel.run(A.sequence([A.scaleTo(1.35,.07),A.scaleTo(1,.1)]))}}
- addScore(seat,v){this.setScore(seat,seat.score+v)}
+ addScore(seat,v){if(this.finale&&v>0&&this.phase==='playing')v*=2;this.setScore(seat,seat.score+v)}
  addStat(key,v,seat){if(seat&&seat.isCPU)return;this.stats[key]=(this.stats[key]||0)+(v==null?1:v)}
  get aliveSeats(){return this.seats.filter(s=>s.alive)}
  get humansAlive(){return this.seats.some(s=>s.alive&&!s.isCPU)}
@@ -147,9 +160,10 @@ class MiniScene extends Node{
  tick(dt){if(this.userPaused||!this.built)return;
   if(this.hitStopT>0){this.hitStopT-=dt;this.world.step(0);return}
   if(this.slowT>0){this.slowT-=dt;if(this.slowT<=0)this.timeScale=1;dt*=this.timeScale}
-  if(this.phase==='countdown'){this.countdownTime-=dt;const c=Math.ceil(this.countdownTime);if(c!==this.lastCount){this.lastCount=c;if(c>=1&&c<=3){this.bannerAll(String(c),'#f6e3b4',84,.6);this.flashAll('#d9ac5c',.12);Sfx.play('beep')}}
+  if(this.phase==='countdown'&&this.introT>0){this.introT-=dt;if(this.introT<=0&&this.introNode){const o=this.introNode;this.introNode=null;o.run(A.sequence([A.fadeOut(.22),A.remove()]))}}
+  else if(this.phase==='countdown'){this.countdownTime-=dt;const c=Math.ceil(this.countdownTime);if(c!==this.lastCount){this.lastCount=c;if(c>=1&&c<=3){this.bannerAll(String(c),'#f6e3b4',84,.6);this.flashAll('#d9ac5c',.12);Sfx.play('beep')}}
    if(this.countdownTime<=0){this.bannerAll('LOS!','#ffd98a',72,.6);this.flashAll('#ffd98a',.3);this.seats.forEach(q=>q.burst({x:0,y:0},'#ffd98a',22,200));Sfx.play('go');this.phase='playing';this.gameStarted()}}
-  else if(this.phase==='playing'){this.elapsed+=dt;this.gameUpdate(dt);if(this.phase==='playing'&&this.elapsed>=MiniScene.MAX_TIME+(this.ot?16:0)){this.bannerAll('ZEIT!','#ff8a00',48,.8);this.timeUp();if(!this.finished)this.finishGame()}if(this.duration>0&&this.phase==='playing'){const left=Math.max(0,this.duration-this.elapsed);if(this.timeBar){this.timeBar.w=this.timeBarWidth*(left/this.duration);if(left<5){this.timeBar.color='rgb(255,0,0)';this.timeBar.sy=1+.5*Math.abs(Math.sin(left*Math.PI*2))}}
+  else if(this.phase==='playing'){this.elapsed+=dt;this.gameUpdate(dt);this.linkTicker(dt);if(this.phase==='playing'&&this.elapsed>=MiniScene.MAX_TIME+(this.ot?16:0)){this.bannerAll('ZEIT!','#ff8a00',48,.8);this.timeUp();if(!this.finished)this.finishGame()}if(this.duration>0&&this.phase==='playing'){const left=Math.max(0,this.duration-this.elapsed);if(!this.finale&&!this.ot&&!this.noFinale&&this.n>=2&&this.duration>=30&&left<=10&&left>0)this.startFinale();if(this.timeBar){this.timeBar.w=this.timeBarWidth*(left/this.duration);if(left<5){this.timeBar.color='rgb(255,0,0)';this.timeBar.sy=1+.5*Math.abs(Math.sin(left*Math.PI*2))}}
    if(left<5&&this.duration>=15){const ps=Math.ceil(left*2);if(ps!==this.pulseSec){this.pulseSec=ps;if(ps%2===0)Juice.haptic('light')}}const sc=Math.ceil(left);if(sc!==this.lastSec){this.lastSec=sc;if(sc>=1&&sc<=5&&this.duration>=15){Sfx.play('tick');if(sc<=3){this.bannerAll(String(sc),'rgba(255,217,138,.55)',64,.55);this.flashAll('#ff3b3b',.07)}}}if(left<=0){if(!this.tryOvertime())this.timeUp()}}}
   this.step(dt)}
  seatFor(p){if(!this.seats.length)return null;if(this.layout==='turns')return this.seats[Math.min(this.activeSeatIndex,this.seats.length-1)];
